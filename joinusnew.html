@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Join Form</title>
+  <style>
+    :root{
+      --bg: #f6f8fa;               /* GitHub page bg */
+      --card: #ffffff;
+      --border: #d0d7de;
+      --text: #24292f;
+      --muted: #57606a;
+      --focus: #0969da;            /* GitHub blue */
+      --primary: #2ea44f;          /* GitHub green */
+      --primary-hover:#2c974b;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji";
+      background:var(--bg);
+      color:var(--text);
+      line-height:1.5;
+    }
+    .wrap{
+      min-height:100svh;
+      display:grid;
+      place-items:center;
+      padding:24px;
+    }
+    .card{
+      width:100%;
+      max-width:520px;
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:12px;
+      box-shadow:0 1px 0 rgba(27,31,36,0.04);
+      padding:24px;
+    }
+    .title{
+      margin:0 0 8px 0;
+      font-size:22px;
+      font-weight:600;
+      letter-spacing:.2px;
+    }
+    .sub{
+      margin:0 0 20px 0;
+      color:var(--muted);
+      font-size:14px;
+    }
+    .field{margin-bottom:16px;}
+    label{
+      display:block;
+      font-size:14px;
+      font-weight:600;
+      margin-bottom:6px;
+    }
+    input[type="text"], input[type="email"], input[type="url"]{
+      width:100%;
+      padding:10px 12px;
+      border:1px solid var(--border);
+      border-radius:8px;
+      background:#fff;
+      font-size:14px;
+      outline:none;
+      transition:border-color .15s, box-shadow .15s;
+    }
+    input:focus{
+      border-color:var(--focus);
+      box-shadow:0 0 0 3px rgba(9,105,218,.15);
+    }
+    .hint{font-size:12px;color:var(--muted);margin-top:6px}
+    .row{
+      display:flex; gap:12px; flex-wrap:wrap;
+    }
+    .row .field{flex:1 1 220px; margin-bottom:0}
+    .actions{
+      display:flex; align-items:center; gap:10px; margin-top:16px;
+    }
+    button{
+      appearance:none;
+      border:1px solid rgba(27,31,36,0.15);
+      background:var(--primary);
+      color:#fff;
+      border-radius:8px;
+      padding:10px 16px;
+      font-weight:600;
+      cursor:pointer;
+      transition:background .15s, transform .02s;
+    }
+    button:hover{ background:var(--primary-hover); }
+    button:active{ transform:translateY(1px); }
+    .ghost{
+      background:#f3f4f6; color:#111827;
+    }
+    .error{ color:#d1242f; font-size:13px; margin-top:8px; display:none;}
+    .success{ display:none; padding:10px 12px; border:1px solid #1a7f37; color:#1a7f37; background:#dafbe1; border-radius:8px; margin-top:16px;}
+    .footer{
+      margin-top:18px; font-size:12px; color:var(--muted);
+      border-top:1px solid var(--border); padding-top:14px;
+    }
+    a{ color:var(--focus); text-decoration:none; }
+    a:hover{ text-decoration:underline; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <form class="card" id="signupForm">
+      <h1 class="title">Join / Contact</h1>
+      <p class="sub">Enter your details below. We use a minimal, GitHub-style UI for clarity.</p>
+
+      <div class="row">
+        <div class="field">
+          <label for="name">Full Name</label>
+          <input id="name" name="name" type="text" placeholder="e.g., Gajanan Naik" autocomplete="name" required />
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required />
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:16px">
+        <label for="site">Google Site URL (optional)</label>
+        <input id="site" name="site" type="url" placeholder="https://sites.google.com/view/your-site" inputmode="url" />
+        <div class="hint">Paste your Google Site link if you’d like us to visit it.</div>
+      </div>
+
+      <div id="err" class="error">Please fix the highlighted fields.</div>
+
+      <div class="actions">
+        <button type="submit" title="Submit form">Submit</button>
+        <button type="button" class="ghost" id="previewLink">Open Google Site</button>
+      </div>
+
+      <div id="ok" class="success">Thanks! Your email client should open with the details. If it didn’t, please check your popup/email app settings.</div>
+
+      <div class="footer">
+        Tip — Embedding in <strong>Google Sites</strong>: Insert → <em>Embed</em> → <em>Embed Code</em> → paste this entire HTML → Insert.
+      </div>
+    </form>
+  </div>
+
+  <script>
+    // === Configure this ===
+    const RECEIVE_EMAIL = "you@example.com"; // <-- replace with your email
+
+    // Basic helpers
+    const byId = (id) => document.getElementById(id);
+    const form = byId("signupForm");
+    const nameEl = byId("name");
+    const emailEl = byId("email");
+    const siteEl = byId("site");
+    const errEl = byId("err");
+    const okEl = byId("ok");
+    const previewBtn = byId("previewLink");
+
+    function isValidURL(str){
+      if(!str) return true; // optional
+      try { new URL(str); return true; } catch(e){ return false; }
+    }
+
+    // On submit, build a mailto: (no server needed)
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      errEl.style.display = "none";
+      okEl.style.display = "none";
+
+      // simple validation
+      let bad = false;
+      [nameEl, emailEl, siteEl].forEach(el => el.style.borderColor = "var(--border)");
+      if(!nameEl.value.trim()){ nameEl.style.borderColor = "#d1242f"; bad = true; }
+      if(!emailEl.checkValidity()){ emailEl.style.borderColor = "#d1242f"; bad = true; }
+      if(siteEl.value && !isValidURL(siteEl.value)){ siteEl.style.borderColor = "#d1242f"; bad = true; }
+
+      if(bad){ errEl.style.display = "block"; return; }
+
+      const subject = encodeURIComponent("New Sign-up / Contact");
+      const body = encodeURIComponent(
+        `Name: ${nameEl.value.trim()}\nEmail: ${emailEl.value.trim()}\nGoogle Site: ${siteEl.value.trim() || "(not provided)"}\n\nSent from GitHub-style form`
+      );
+
+      const mailto = `mailto:${encodeURIComponent(RECEIVE_EMAIL)}?subject=${subject}&body=${body}`;
+      // Open the mail client
+      window.location.href = mailto;
+
+      okEl.style.display = "block";
+      form.reset();
+    });
+
+    // Quick button to open the provided Google Site URL
+    previewBtn.addEventListener("click", () => {
+      const url = siteEl.value.trim();
+      if(url && isValidURL(url)){
+        window.open(url, "_blank", "noopener,noreferrer");
+      } else {
+        alert("Enter a valid Google Site URL first.");
+        siteEl.focus();
+      }
+    });
+  </script>
+</body>
+</html>
